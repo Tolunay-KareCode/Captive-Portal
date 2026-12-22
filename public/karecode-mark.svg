@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <g transform="rotate(0 50 50)"><path fill="#f78d3c" d="M47 47C47 31 45 17 38 10C31 4 17 3 10 10C3 17 4 31 10 38C17 45 31 47 47 47Z"/><path fill="#f15822" d="M47 47C47 31 45 17 38 10C31 4 17 3 10 10Z"/></g>
+  <g transform="rotate(90 50 50)"><path fill="#f78d3c" d="M47 47C47 31 45 17 38 10C31 4 17 3 10 10C3 17 4 31 10 38C17 45 31 47 47 47Z"/><path fill="#f15822" d="M47 47C47 31 45 17 38 10C31 4 17 3 10 10Z"/></g>
+  <g transform="rotate(180 50 50)"><path fill="#f78d3c" d="M47 47C47 31 45 17 38 10C31 4 17 3 10 10C3 17 4 31 10 38C17 45 31 47 47 47Z"/><path fill="#f15822" d="M47 47C47 31 45 17 38 10C31 4 17 3 10 10Z"/></g>
+  <g transform="rotate(270 50 50)"><path fill="#f78d3c" d="M47 47C47 31 45 17 38 10C31 4 17 3 10 10C3 17 4 31 10 38C17 45 31 47 47 47Z"/><path fill="#f15822" d="M47 47C47 31 45 17 38 10C31 4 17 3 10 10Z"/></g>
+</svg>

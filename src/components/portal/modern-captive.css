@@ -1,0 +1,114 @@
+/* KcLoggerV2.0 plugins/modern-card/{style,glass}.blade.php ve modern/*.blade.php stillerinin
+   önizleme çerçevesine göre uyarlanmış hali: viewport yerine kapsayıcı ölçüleri kullanılır. */
+.mc-root {
+  --ac-muted: color-mix(in srgb, var(--ac-text) 74%, transparent);
+  --ac-ink: #1d2433;
+  --ac-ink-muted: #5d6676;
+  --ac-border: #d0d5dd;
+  --ac-danger: #d92d20;
+  --mc-field: #fff;
+  --mc-raised: #fff;
+  --mc-chip: rgba(255, 255, 255, .55);
+  --mc-alert-bg: #fef3f2;
+  --mc-alert-line: #fecdca;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  color: var(--ac-text);
+  background: var(--mc-card);
+  container-type: size;
+}
+.mc-root--fullscreen { height: 100vh; height: 100dvh; }
+.mc-backdrop, .mc-bg, .mc-shade { position: absolute; inset: 0; }
+.mc-backdrop { overflow: hidden; pointer-events: none; }
+.mc-bg { background-position: center; background-size: cover; }
+.mc-scroll { position: absolute; inset: 0; overflow-y: auto; }
+.mc-page { min-height: 100%; display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
+
+.mc-actions { position: absolute; top: 12px; inset-inline-end: 12px; z-index: 5; display: flex; gap: 5px; }
+.mc-menu { position: relative; }
+.mc-pill { display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 30px; padding: 0 8px; border: 1px solid color-mix(in srgb, var(--ac-ink) 12%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--mc-raised) 72%, transparent); font-size: 12px; font-weight: 600; cursor: pointer; }
+.mc-pill:hover, .mc-pill[aria-expanded="true"] { background: var(--mc-raised); }
+.mc-popover { position: absolute; top: calc(100% + 8px); inset-inline-end: 0; z-index: 30; width: 190px; max-height: 260px; overflow-y: auto; padding: 6px; border: 1px solid var(--ac-border); border-radius: 14px; background: var(--mc-raised); box-shadow: 0 18px 40px rgba(15, 23, 42, .22); }
+.mc-popover--wide { width: 250px; }
+.mc-option { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 9px 12px; border-radius: 10px; font-size: 14px; text-align: start; cursor: pointer; }
+.mc-option:hover, .mc-option:focus-visible, .mc-option.is-active { background: color-mix(in srgb, var(--ac-ink) 7%, transparent); }
+.mc-option.is-active { color: var(--ac-primary); font-weight: 600; }
+.mc-popover-title { margin: 4px 12px 6px; font-size: 12px; font-weight: 700; color: var(--ac-muted); }
+.mc-track { position: relative; flex-shrink: 0; width: 38px; height: 22px; border-radius: 999px; background: #c9ced6; transition: background-color .22s; }
+.mc-track::after { content: ''; position: absolute; top: 3px; inset-inline-start: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .28); transition: inset-inline-start .26s cubic-bezier(.34, 1.4, .64, 1); }
+[aria-checked="true"] > .mc-track { background: var(--ac-primary); }
+[aria-checked="true"] > .mc-track::after { inset-inline-start: 19px; }
+
+.mc-title { margin: 0 0 6px; font-family: var(--mc-heading); font-size: 22px; font-weight: 700; line-height: 1.25; text-align: center; }
+.mc-subtitle, .mc-sent { margin: 0 0 16px; font-size: 14px; line-height: 1.5; color: var(--ac-muted); text-align: center; }
+.mc-sent strong { color: var(--ac-text); white-space: nowrap; direction: ltr; unicode-bidi: embed; }
+.mc-alert { margin-bottom: 16px; padding: 10px 12px; border: 1px solid var(--mc-alert-line); border-radius: 12px; background: var(--mc-alert-bg); color: var(--ac-danger); font-size: 13px; }
+.mc-alert--ok { border-color: #abefc6; background: #ecfdf3; color: #067647; }
+.mc-field { min-width: 0; margin-bottom: 14px; }
+.mc-label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; }
+.mc-input-wrap { position: relative; display: flex; align-items: center; border: 1.5px solid var(--ac-border); border-radius: var(--mc-field-radius); background: var(--mc-field); transition: border-color .15s, box-shadow .15s; }
+.mc-input-wrap:focus-within { border-color: var(--ac-primary); box-shadow: 0 0 0 4px rgba(0, 0, 0, .06); }
+.mc-dial { position: relative; flex-shrink: 0; padding: 0 10px 0 12px; border-right: 1px solid var(--ac-border); font-size: 15px; font-weight: 600; line-height: 30px; }
+.mc-dial select { position: absolute; inset: -8px 0; width: 100%; opacity: 0; cursor: pointer; }
+.mc-input { flex: 1; min-width: 0; width: 100%; padding: 13px 14px; border: 0; border-radius: 12px; outline: 0; background: transparent; color: var(--ac-text); font-size: 16px; }
+.mc-input::placeholder { color: #8a93a3; opacity: 1; }
+.mc-input--otp { padding: 14px; text-align: center; font-size: 24px; font-weight: 700; letter-spacing: 10px; }
+.mc-toggle { flex-shrink: 0; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; color: var(--ac-muted); cursor: pointer; }
+.mc-toggle[aria-pressed="true"] { color: var(--ac-primary); }
+.mc-forgot { display: block; margin: -6px 0 14px; margin-inline-start: auto; font-size: 13px; text-decoration: underline; cursor: pointer; }
+.mc-consents { margin: 4px 0 18px; font-size: 12.5px; line-height: 1.5; color: var(--ac-muted); }
+.mc-consents > p { margin: 0 0 8px; }
+.mc-consent { --check-bg: var(--ac-primary); --check-fg: var(--ac-primary-text); --check-base: var(--mc-field); --check-border: color-mix(in srgb, var(--ac-ink) 34%, transparent); display: flex; gap: 11px; align-items: flex-start; margin-bottom: 8px; padding: 11px 12px; border: 1px solid color-mix(in srgb, var(--ac-text) 12%, transparent); border-radius: 13px; background: color-mix(in srgb, var(--mc-chip) 60%, transparent); cursor: pointer; transition: background-color .18s, border-color .18s; }
+.mc-consent:hover { background: var(--mc-chip); }
+.mc-consent:has(:checked) { border-color: color-mix(in srgb, var(--ac-primary) 55%, transparent); background: var(--mc-chip); }
+.mc-consent .np-check { width: 22px; height: 22px; }
+.mc-link { display: inline; color: var(--ac-text); font-weight: 600; text-decoration: underline; cursor: pointer; }
+.mc-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 14px; border: 1.5px solid var(--ac-primary); border-radius: var(--mc-button-radius); background: var(--ac-primary); color: var(--ac-primary-text); font-size: 16px; font-weight: 700; cursor: pointer; transition: opacity .15s, transform .05s; }
+.mc-btn:active { transform: translateY(1px); }
+.mc-btn:disabled { opacity: .6; cursor: progress; }
+.mc-btn--outline { border-color: color-mix(in srgb, var(--ac-text) 24%, transparent); background: var(--mc-chip); color: var(--ac-text); }
+.mc-alt { margin: 18px 0 8px; text-align: center; font-size: 13px; }
+.mc-btn-text { display: block; width: 100%; margin-top: 12px; font-size: 13px; color: var(--ac-muted); text-decoration: underline; cursor: pointer; }
+.mc-btn-text:disabled { text-decoration: none; cursor: default; }
+.mc-demo { margin: -6px 0 14px; text-align: center; font-size: 12px; color: var(--ac-muted); }
+.mc-connecting { padding: 26px 0 10px; text-align: center; }
+.mc-spinner { width: 42px; height: 42px; margin: 0 auto 14px; border: 4px solid #e4e7ec; border-top-color: var(--ac-primary); border-radius: 50%; animation: mc-spin .8s linear infinite; }
+@keyframes mc-spin { to { transform: rotate(360deg); } }
+.mc-footer { margin: 18px 0 0; text-align: center; font-size: 12px; color: var(--ac-muted); }
+
+.mc-modal { position: absolute; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, .55); }
+.mc-modal-box { display: flex; flex-direction: column; width: 100%; max-width: 440px; max-height: 88%; padding: 20px; border-radius: 16px; background: var(--mc-raised); }
+.mc-modal-text { margin-bottom: 16px; overflow-y: auto; font-size: 13px; line-height: 1.55; white-space: pre-line; }
+.mc-exit { position: absolute; top: 16px; left: 16px; z-index: 30; padding: 8px 12px; border-radius: 10px; background: rgba(0, 0, 0, .55); color: #fff; font-size: 12px; cursor: pointer; }
+
+.mc-root button:focus-visible { outline: 2px solid var(--ac-primary); outline-offset: 2px; }
+
+/* Zemini hep açık renk olan parçalar, kartın yazı rengi değişse de okunur kalır */
+.mc-input-wrap, .mc-pill, .mc-popover, .mc-modal-box { --ac-text: var(--ac-ink); --ac-muted: var(--ac-ink-muted); color: var(--ac-ink); }
+
+/* Uzun formlar ve "sıkı" ayarı telefonda az yer kaplasın */
+.mc-compact .mc-title { margin-bottom: 10px; font-size: 19px; }
+.mc-compact .mc-field { margin-bottom: 8px; }
+.mc-compact .mc-label { margin-bottom: 3px; font-size: 12px; }
+.mc-compact .mc-input { padding: 9px 11px; }
+.mc-compact .mc-toggle { width: 36px; height: 38px; }
+.mc-compact .mc-consents { margin: 2px 0 10px; font-size: 11.5px; line-height: 1.35; }
+.mc-compact .mc-btn { padding: 11px; font-size: 15px; }
+.mc-compact .mc-btn-text { margin-top: 8px; }
+
+/* Erişilebilirlik modları */
+.mc-root.a11y-cvd { --ac-primary: #0072b2 !important; --ac-primary-text: #fff !important; --ac-danger: #d55e00; }
+.mc-root.a11y-large .mc-title { font-size: 27px; }
+.mc-root.a11y-large :is(.mc-subtitle, .mc-sent) { font-size: 17px; }
+.mc-root.a11y-large .mc-label { font-size: 16px; }
+.mc-root.a11y-large .mc-input:not(.mc-input--otp) { font-size: 19px; }
+.mc-root.a11y-large .mc-consents { font-size: 15.5px; }
+.mc-root.a11y-large .mc-btn { font-size: 19px; }
+.mc-root.a11y-large .mc-btn-text { font-size: 16px; }
+.mc-root.a11y-contrast { --ac-primary: #000 !important; --ac-primary-text: #fff !important; --ac-text: #000 !important; --ac-muted: #1a1a1a; --ac-ink: #000 !important; --ac-ink-muted: #1a1a1a !important; --ac-border: #000 !important; --ac-danger: #b00020 !important; --mc-card: #fff !important; --mc-field: #fff !important; --mc-raised: #fff !important; --mc-chip: #fff !important; }
+.mc-root.a11y-contrast :is(.mc-card, .mc-pill, .mc-popover) { border: 2px solid #000; background: #fff; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.mc-root.a11y-contrast .mc-input-wrap { border-width: 2px; }
+.mc-root.a11y-contrast .mc-brand div { color: #000 !important; }
+.mc-root.a11y-contrast .mc-consent { --check-border: #000; border-color: #000; background: #fff; }

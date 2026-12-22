@@ -1,161 +1,18 @@
-import type {
-  AuthSettings,
-  BackgroundAsset,
-  HolidayRule,
-  PortalConfig,
-  SiteProfile,
-  ThemePreset,
-} from '../types/portal';
+import { createCaptiveSettings } from '../captive/defaults';
+import { createMethod } from '../captive/methods';
+import { completeSettings, settingsFromLegacy } from '../captive/upgrade';
+import type { LegacySettings } from '../captive/upgrade';
+import type { BrandTextStyle, Captive, HolidayRule, PortalColors, PortalConfig, PortalFontFamily } from '../types/portal';
+import { findTheme, GRADIENTS, PHOTO_BACKGROUND, themePatch, THEMES } from './themes';
 
-export const BACKGROUND_ASSETS: BackgroundAsset[] = [
-  {
-    id: 'obsidian-lobby',
-    label: 'Obsidian Lobi',
-    description: 'Koyu mimari cam ve safir ışık kırılmaları',
-    url: '/backgrounds/bg-sdwan-obsidian.jpg',
-    previewGradient: 'linear-gradient(135deg, #0b1020 0%, #152242 55%, #090b12 100%)',
-    suggestedTone: 'dark',
-  },
-  {
-    id: 'luxury-hotel',
-    label: 'Traverten Otel',
-    description: 'Altın saat ışığında sıcak butik otel lobisi',
-    url: '/backgrounds/bg-luxury-hotel.jpg',
-    previewGradient: 'linear-gradient(135deg, #4b3928 0%, #8c6e4f 50%, #2a2118 100%)',
-    suggestedTone: 'light',
-  },
-  {
-    id: 'national-holiday',
-    label: 'Millî Bayram',
-    description: 'Boğaz silüeti ve sofistike kızıl ışık dalgaları',
-    url: '/backgrounds/bg-national-holiday.jpg',
-    previewGradient: 'linear-gradient(135deg, #10172b 0%, #6b1120 60%, #0b0e18 100%)',
-    suggestedTone: 'dark',
-  },
-  {
-    id: 'religious-holiday',
-    label: 'Dinî Bayram',
-    description: 'Gece laciverti, altın fener ve geometrik gölge',
-    url: '/backgrounds/bg-religious-holiday.jpg',
-    previewGradient: 'linear-gradient(135deg, #0d1b2a 0%, #4c3b1a 60%, #09111d 100%)',
-    suggestedTone: 'dark',
-  },
-  {
-    id: 'november-10',
-    label: '10 Kasım Monokrom',
-    description: 'Sabah sisi içinde saygılı siyah-beyaz İstanbul',
-    url: '/backgrounds/bg-november-10.jpg',
-    previewGradient: 'linear-gradient(135deg, #1a1b1e 0%, #4b4e54 55%, #111214 100%)',
-    suggestedTone: 'dark',
-  },
-  {
-    id: 'pure-minimal',
-    label: 'Saf Karbon',
-    description: 'Görselsiz, ultra hafif mimari arka plan',
-    url: null,
-    previewGradient: 'linear-gradient(135deg, #09090b 0%, #18181b 55%, #09090b 100%)',
-    suggestedTone: 'dark',
-  },
-];
+export const MAX_BRAND_LINES = 5;
 
-export const THEME_PRESETS: ThemePreset[] = [
-  {
-    id: 'obsidian-enterprise',
-    name: 'Obsidian Enterprise',
-    description: 'Bölünmüş editöryal · Koyu mimari',
-    swatch: ['#09090B', '#18181B', '#FAFAFA'],
-    values: {
-      layoutMode: 'split-editorial',
-      backgroundId: 'obsidian-lobby',
-      overlayOpacity: 36,
-      backgroundBlur: 0,
-      accentColor: '#FAFAFA',
-      cardSurface: 'solid',
-      cardTone: 'dark',
-      cardRadius: 12,
-      fontFamily: 'jakarta',
-    },
-  },
-  {
-    id: 'bosphorus-hospitality',
-    name: 'Bosphorus Hospitality',
-    description: 'Traverten · Fırçalanmış bronz & serif',
-    swatch: ['#FAF8F4', '#E5DEC9', '#9A6B2F'],
-    values: {
-      layoutMode: 'split-editorial',
-      backgroundId: 'luxury-hotel',
-      overlayOpacity: 28,
-      backgroundBlur: 0,
-      accentColor: '#9A6B2F',
-      cardSurface: 'solid',
-      cardTone: 'light',
-      cardRadius: 10,
-      fontFamily: 'playfair',
-    },
-  },
-  {
-    id: 'nordic-alabaster',
-    name: 'Nordic Alabaster',
-    description: 'İsviçre minimalizmi · Yüksek kontrast',
-    swatch: ['#FFFFFF', '#E4E4E7', '#111113'],
-    values: {
-      layoutMode: 'split-editorial',
-      backgroundId: 'luxury-hotel',
-      overlayOpacity: 24,
-      backgroundBlur: 0,
-      accentColor: '#111113',
-      cardSurface: 'solid',
-      cardTone: 'light',
-      cardRadius: 8,
-      fontFamily: 'jakarta',
-    },
-  },
-  {
-    id: 'monolith-glass',
-    name: 'Monolith Glass',
-    description: 'Merkezi cam monolit · Zümrüt vurgu',
-    swatch: ['#09090B', '#16171A', '#10B981'],
-    values: {
-      layoutMode: 'centered-monolith',
-      backgroundId: 'obsidian-lobby',
-      overlayOpacity: 52,
-      backgroundBlur: 4,
-      accentColor: '#10B981',
-      cardSurface: 'glass',
-      cardTone: 'dark',
-      cardRadius: 18,
-      fontFamily: 'space',
-    },
-  },
-];
-
-export const DEFAULT_AUTH_SETTINGS: AuthSettings = {
-  usernameLabel: 'Kullanıcı Adı',
-  usernamePlaceholder: 'ad.soyad veya misafir kodu',
-  passwordLabel: 'Şifre',
-  passwordPlaceholder: '••••••••',
-  submitLabel: 'Devam Et ve SMS Kodu Gönder',
-  otpHeading: 'SMS Doğrulama',
-  otpSubtitle: 'Kayıtlı cep telefonunuza iletilen 6 haneli tek kullanımlık kodu girin.',
-  otpVerifyLabel: 'Doğrula ve Bağlan',
-  otpMaskedPhone: '+90 532 *** ** 42',
-  otpExpirySeconds: 120,
-  demoUsername: 'muhammet.kaya',
-  demoPassword: 'NetPulse2026',
-  sessionDurationMinutes: 240,
-  bandwidthLimitMbps: 100,
-  redirectUrl: 'https://netpulse.example.com/welcome',
-  enableMarketingConsent: true,
-  marketingConsentText:
-    'Kampanya ve duyurular için İYS kapsamında ticari ileti almayı kabul ediyorum.',
-  kvkkTitle: '5651 & KVKK Aydınlatma Metni',
-  kvkkSummaryText:
-    '5651 Sayılı Kanun kapsamında kullanım koşullarını ve KVKK aydınlatma metnini okudum, kabul ediyorum.',
-  kvkkFullText:
-    '5651 sayılı İnternet Ortamında Yapılan Yayınların Düzenlenmesi ve Bu Yayınlar Yoluyla İşlenen Suçlarla Mücadele Edilmesi Hakkında Kanun gereğince, misafir ağımıza bağlanan kullanıcıların iç IP, MAC adresi, bağlantı başlangıç/bitiş zamanı ve doğrulanan kimlik bilgileri zaman damgalı olarak 2 yıl süreyle güvenli biçimde saklanmaktadır.\n\nKişisel verileriniz 6698 sayılı KVKK kapsamında yalnızca yasal yükümlülüklerin yerine getirilmesi ve ağ güvenliğinin sağlanması amacıyla işlenir. Ticari elektronik ileti izni tamamen isteğe bağlıdır ve internet erişimi için ön koşul oluşturmaz.\n\nBağlantınız VLAN izolasyonu ile kurumsal, POS ve kamera ağlarından ayrılmıştır.',
-  successHeading: 'Bağlantı Kuruldu',
-  successMessage: 'Kimliğiniz doğrulandı. İzole misafir ağı üzerinden güvenli erişim aktif.',
-  successCtaLabel: 'İnternete Geç',
+export const DEFAULT_BRAND_TEXT_STYLE: BrandTextStyle = {
+  color: '',
+  font: '',
+  size: 100,
+  bold: false,
+  italic: false,
 };
 
 export const DEFAULT_TURKEY_HOLIDAYS: HolidayRule[] = [
@@ -522,121 +379,121 @@ export const DEFAULT_TURKEY_HOLIDAYS: HolidayRule[] = [
   },
 ];
 
-function createBaseConfig(overrides: Partial<PortalConfig> = {}): PortalConfig {
+function createBaseConfig(presetId: string, overrides: Partial<PortalConfig> = {}): PortalConfig {
+  const theme = findTheme(presetId);
   return {
-    presetId: 'obsidian-enterprise',
-    layoutMode: 'split-editorial',
+    ...createCaptiveSettings(),
+    presetId: theme.id,
+    ...structuredClone(theme.values),
     brandName: 'NetPulse Corp',
-    brandMonogram: 'NP',
+    brandNameStyle: { ...DEFAULT_BRAND_TEXT_STYLE, bold: true },
+    brandLogoUrl: '',
+    brandLogoSize: 100,
+    brandLines: [],
     heading: 'Misafir Wi-Fi Girişi',
-    subtitle: 'Güvenli erişim için hesap bilgilerinizi girin ve SMS ile doğrulayın.',
-    backgroundId: 'obsidian-lobby',
+    subtitle: 'Bağlanmak için size uygun giriş yöntemini seçin.',
     customBackgroundUrl: '',
-    overlayOpacity: 36,
-    backgroundBlur: 0,
-    accentColor: '#FAFAFA',
-    cardSurface: 'solid',
-    cardTone: 'dark',
-    cardRadius: 12,
-    fontFamily: 'jakarta',
+    backgroundColors: [...GRADIENTS[0].colors],
+    backgroundAngle: GRADIENTS[0].angle,
     showLanguageToggle: true,
     showNetworkBadge: true,
+    showAccessibility: true,
     calendarAutomationEnabled: true,
-    auth: { ...DEFAULT_AUTH_SETTINGS },
     holidayRules: DEFAULT_TURKEY_HOLIDAYS.map((r) => ({ ...r })),
     ...overrides,
   };
 }
 
-export const INITIAL_SITES: SiteProfile[] = [
+/** "Varsayılan" düğmelerinin döndüğü değerler: captive'in ilk ayarları, üzerine seçili temanın kendi değerleri. */
+export function getDefaultConfig(captiveId: string, presetId?: string): PortalConfig {
+  const { config } = INITIAL_CAPTIVES.find((captive) => captive.id === captiveId) ?? INITIAL_CAPTIVES[0];
+  return !presetId || config.presetId === presetId ? config : { ...config, ...themePatch(findTheme(presetId)) };
+}
+
+/** Şema 3'e kadar yerleşim ve kart renkleri ayrı ayrı tutuluyordu. */
+interface OldDesign {
+  layoutMode?: 'split-editorial' | 'centered-monolith' | 'modern-card';
+  cardSurface?: string;
+  cardTone?: string;
+  brandMonogram?: string;
+  modern?: LegacySettings['modern'] & { logoUrl?: string; showAccessibility?: boolean; cardColor?: string; cardOpacity?: number; textColor?: string; buttonTextColor?: string };
+}
+
+function colorsFromOldDesign({ layoutMode, cardSurface, cardTone, modern }: OldDesign): PortalColors {
+  if (layoutMode !== 'modern-card') return { card: cardTone === 'dark' ? '#0C0D10' : '#FAF8F4', cardOpacity: layoutMode === 'centered-monolith' && cardSurface === 'glass' ? 78 : 100, text: '', buttonText: '' };
+  const text = modern?.textColor ?? '';
+  return { card: modern?.cardColor ?? '#FFFFFF', cardOpacity: modern?.cardOpacity ?? 62, text: text.toUpperCase() === '#1D2433' ? '' : text, buttonText: modern?.buttonTextColor ?? '' };
+}
+
+/** Yerleşimi temasıyla uyuşmayan eski kayıtlar, o yerleşimin ilk temasına geçer. */
+function themeFromOldDesign({ layoutMode }: OldDesign, presetId: string): string {
+  if (layoutMode === 'modern-card') return 'modern-captive';
+  if (layoutMode === 'centered-monolith') return 'monolith-glass';
+  return THEMES.some((t) => t.id === presetId && t.layout === 'split') ? presetId : 'obsidian-enterprise';
+}
+
+/** Tarayıcıda kayıtlı eski tasarımları bugünkü modele taşır, eksik ayarları varsayılanla tamamlar. */
+export function upgradeSavedConfig(saved: PortalConfig): PortalConfig {
+  const { brandMonogram: _monogram, auth, layoutMode, cardSurface, cardTone, modern, ...config } = saved as PortalConfig & LegacySettings & OldDesign;
+  const settings = saved.methods ? completeSettings(saved) : settingsFromLegacy({ layoutMode, modern, auth });
+  const old: OldDesign = { layoutMode, cardSurface, cardTone, modern };
+  const theme = findTheme(layoutMode ? themeFromOldDesign(old, config.presetId) : config.presetId);
+  return {
+    ...createBaseConfig(theme.id),
+    ...config,
+    ...settings,
+    presetId: theme.id,
+    ...(layoutMode && {
+      colors: colorsFromOldDesign(old),
+      showAccessibility: modern?.showAccessibility ?? true,
+      brandLogoUrl: config.brandLogoUrl ?? modern?.logoUrl ?? '',
+      // Eskiden yüklenen fotoğraf, seçili hazır görselin üstüne yazılırdı
+      ...(config.customBackgroundUrl && { backgroundId: PHOTO_BACKGROUND }),
+      ...(config.backgroundId === 'pure-minimal' && !config.customBackgroundUrl && { backgroundId: 'gradient', backgroundColors: ['#0C0D10', '#2A2D34'] as [string, string], backgroundAngle: 160 }),
+    }),
+  };
+}
+
+/** İlki varsayılandır */
+export const INITIAL_CAPTIVES: Captive[] = [
   {
     id: 'ist-hq',
-    code: 'IST-HQ',
-    name: 'İstanbul Genel Merkez',
-    location: 'Levent, İstanbul',
-    ssid: 'Corporate-Guest',
-    vlan: 40,
-    latencyMs: 12,
-    gatewayIp: '10.40.0.1',
-    assignedSubnet: '10.40.12.84',
-    activeClients: 148,
-    status: 'online',
-    config: createBaseConfig(),
+    name: 'Genel',
+    config: createBaseConfig('modern-captive'),
   },
   {
     id: 'bdr-htl',
-    code: 'BDR-HTL',
-    name: 'Bodrum Butik Otel',
-    location: 'Yalıkavak, Muğla',
-    ssid: 'Grand-Lobby-5G',
-    vlan: 55,
-    latencyMs: 18,
-    gatewayIp: '10.55.0.1',
-    assignedSubnet: '10.55.4.119',
-    activeClients: 92,
-    status: 'online',
-    config: createBaseConfig({
-      presetId: 'bosphorus-hospitality',
-      layoutMode: 'split-editorial',
+    name: 'Otel',
+    config: createBaseConfig('bosphorus-hospitality', {
       brandName: 'Villa Mare Bodrum',
-      brandMonogram: 'VM',
       heading: 'Hoş Geldiniz',
       subtitle: 'Yüksek hızlı misafir ağımıza bağlanmak için resepsiyon bilgilerinizi doğrulayın.',
-      backgroundId: 'luxury-hotel',
-      overlayOpacity: 28,
-      backgroundBlur: 0,
-      accentColor: '#9A6B2F',
-      cardSurface: 'solid',
-      cardTone: 'light',
-      cardRadius: 10,
-      fontFamily: 'playfair',
-      auth: {
-        ...DEFAULT_AUTH_SETTINGS,
-        bandwidthLimitMbps: 150,
-        sessionDurationMinutes: 720,
-      },
+      ...createCaptiveSettings({
+        methods: [
+          createMethod('hotel-room', { settings: { ...createMethod('hotel-room').settings, hotelId: '12345' } }),
+          createMethod('guest-sms'),
+        ],
+      }),
     }),
   },
   {
     id: 'ank-br',
-    code: 'ANK-BR',
-    name: 'Ankara Teknoloji Ofisi',
-    location: 'Söğütözü, Ankara',
-    ssid: 'Branch-WiFi',
-    vlan: 30,
-    latencyMs: 9,
-    gatewayIp: '10.30.0.1',
-    assignedSubnet: '10.30.8.203',
-    activeClients: 64,
-    status: 'online',
-    config: createBaseConfig({
-      presetId: 'monolith-glass',
-      layoutMode: 'centered-monolith',
+    name: 'Teknoloji ofisi',
+    config: createBaseConfig('monolith-glass', {
       brandName: 'NetPulse Ankara',
-      brandMonogram: 'NA',
       heading: 'Ziyaretçi Ağı Doğrulama',
-      subtitle: '5651 uyumlu misafir erişimi için kullanıcı adı, şifre ve SMS kodu gereklidir.',
-      backgroundId: 'obsidian-lobby',
-      overlayOpacity: 52,
-      backgroundBlur: 4,
-      accentColor: '#10B981',
-      cardSurface: 'glass',
-      cardTone: 'dark',
-      cardRadius: 18,
-      fontFamily: 'space',
+      subtitle: 'Ziyaret bilgilerinizi girin, sizi karşılayan kişi onaylasın.',
+      ...createCaptiveSettings({
+        methods: [
+          createMethod('sponsor', { settings: { ...createMethod('sponsor').settings, domains: ['firma.com'] } }),
+          createMethod('access-code'),
+        ],
+      }),
     }),
   },
 ];
 
-export const QUICK_SIMULATION_DATES = [
-  { label: 'Normal Gün', date: '2026-12-22', hint: 'Varsayılan tema' },
-  { label: '29 Ekim', date: '2026-10-29', hint: 'Cumhuriyet Bayramı' },
-  { label: 'Ramazan B.', date: '2026-03-20', hint: 'Dinî Bayram' },
-  { label: '10 Kasım', date: '2026-11-10', hint: 'Monokrom Anma' },
-  { label: '19 Mayıs 2027', date: '2027-05-19', hint: 'Çakışma Testi' },
-] as const;
-
-export const FONT_FAMILY_MAP: Record<string, { label: string; css: string; sample: string }> = {
+export const FONT_FAMILY_MAP: Record<PortalFontFamily, { label: string; css: string; sample: string }> = {
   jakarta: {
     label: 'Plus Jakarta Sans',
     css: '"Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif',
@@ -657,4 +514,12 @@ export const FONT_FAMILY_MAP: Record<string, { label: string; css: string; sampl
     css: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
     sample: 'Minimum Boyut / Offline',
   },
+  inter: { label: 'Inter', css: '"Inter", sans-serif', sample: 'Sade' },
+  poppins: { label: 'Poppins', css: '"Poppins", sans-serif', sample: 'Yuvarlak' },
+  montserrat: { label: 'Montserrat', css: '"Montserrat", sans-serif', sample: 'Geniş' },
+  roboto: { label: 'Roboto', css: '"Roboto", sans-serif', sample: 'Nötr' },
+  nunito: { label: 'Nunito', css: '"Nunito", sans-serif', sample: 'Yumuşak' },
+  lora: { label: 'Lora', css: '"Lora", Georgia, serif', sample: 'Tırnaklı' },
+  oswald: { label: 'Oswald', css: '"Oswald", sans-serif', sample: 'Dar başlık' },
+  dancing: { label: 'Dancing Script', css: '"Dancing Script", cursive', sample: 'El yazısı' },
 };

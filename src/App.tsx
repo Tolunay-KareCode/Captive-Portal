@@ -1,435 +1,182 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CalendarDays, Palette, ShieldCheck } from 'lucide-react';
-import { CaptivePortalView } from './components/portal/CaptivePortalView';
-import { AuthSecurityInspector } from './components/studio/AuthSecurityInspector';
-import { CommandPalette } from './components/studio/CommandPalette';
-import { DesignInspector } from './components/studio/DesignInspector';
-import { HolidayCalendarPanel } from './components/studio/HolidayCalendarPanel';
-import { PreviewCanvas } from './components/studio/PreviewCanvas';
-import { PublishModal } from './components/studio/PublishModal';
-import { TopCommandBar } from './components/studio/TopCommandBar';
-import { INITIAL_SITES } from './data/presets';
-import type {
-  AuthSettings,
-  AuthStep,
-  HolidayRule,
-  PortalConfig,
-  PreviewDevice,
-  SiteProfile,
-  StudioTab,
-  ThemePreset,
-} from './types/portal';
-import {
-  formatShortTurkishDate,
-  resolveEffectivePortal,
-  resolveHolidayForDate,
-} from './utils/holidays';
+import { SlidersHorizontal, Smartphone } from 'lucide-react';
+import { inspectSettings } from './captive/diagnostics';
+import { enabledMethods, firstScreen, listScreens } from './captive/flow';
+import type { FlowContext } from './captive/flow';
+import type { GuestScreen, LangCode, MethodId } from './captive/types';
+import { configForSite } from './data/workspace';
+import { PortalView } from './components/portal/PortalView';
+import { UndoToast } from './components/studio/UndoToast';
+import { today } from './components/ui/DateTime';
+import { CommandDialog, CopyDialog, NewCaptiveDialog, PublishDialog } from './studio/dialogs';
+import { CalendarPanel } from './studio/panels/CalendarPanel';
+import { CampaignsPanel } from './studio/panels/CampaignsPanel';
+import { ConsentPanel } from './studio/panels/ConsentPanel';
+import { DesignPanel } from './studio/panels/DesignPanel';
+import { LoginPanel } from './studio/panels/LoginPanel';
+import { NetworkPanel } from './studio/panels/NetworkPanel';
+import { OverviewPanel } from './studio/panels/OverviewPanel';
+import { SitesPanel } from './studio/panels/SitesPanel';
+import { SuccessPanel } from './studio/panels/SuccessPanel';
+import { SurveysPanel } from './studio/panels/SurveysPanel';
+import { VerificationPanel } from './studio/panels/VerificationPanel';
+import { PreviewPane } from './studio/PreviewPane';
+import { StudioContext } from './studio/StudioContext';
+import type { Studio } from './studio/StudioContext';
+import { StudioHeader } from './studio/StudioHeader';
+import { useStudioState } from './studio/useStudioState';
+import type { Captive, PreviewDevice, SiteProfile, StudioTab } from './types/portal';
+import { formatShortTurkishDate, resolveEffectivePortal, resolveHolidayForDate } from './utils/holidays';
+import { DEVICE_PLATFORM } from './studio/DeviceBar';
+import './studio/studio.css';
 
-const STORAGE_KEY = 'netpulse_captive_studio_v2';
+/** Sekme açılınca önizlemenin göstereceği ekran */
+const TAB_SCREENS: Partial<Record<StudioTab, GuestScreen>> = {
+  overview: 'entry', sites: 'entry', login: 'entry', design: 'entry', success: 'success', consent: 'entry', network: 'entry', calendar: 'entry',
+};
 
-function loadSavedSites(): SiteProfile[] {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return INITIAL_SITES;
-    const parsed = JSON.parse(raw) as SiteProfile[];
-    if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-    return INITIAL_SITES;
-  } catch {
-    return INITIAL_SITES;
-  }
+function downloadJson({ name, config }: Captive, sites: SiteProfile[]) {
+  const content = JSON.stringify({ exportedAt: new Date().toISOString(), captive: name, sites: sites.map(({ code, name: site, ssid, vlan }) => ({ code, name: site, ssid, vlan })), config }, null, 2);
+  const url = URL.createObjectURL(new Blob([content], { type: 'application/json' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `captive-${name.toLocaleLowerCase('tr').replace(/[^\p{L}\p{N}]+/gu, '-')}.json`;
+  link.click();
+  URL.revokeObjectURL(url);
 }
 
 export default function App() {
-  const [sites, setSites] = useState<SiteProfile[]>(loadSavedSites);
-  const [activeSiteId, setActiveSiteId] = useState<string>(INITIAL_SITES[0].id);
-  const [studioTab, setStudioTab] = useState<StudioTab>('design');
-  const [previewDevice, setPreviewDevice] = useState<PreviewDevice>('desktop');
-  const [authStep, setAuthStep] = useState<AuthStep>('credentials');
-  const [simulatedDate, setSimulatedDate] = useState<string>('2026-12-22');
-  const [darkStudio, setDarkStudio] = useState<boolean>(true);
-  const [fullscreenGuest, setFullscreenGuest] = useState<boolean>(false);
-  const [commandOpen, setCommandOpen] = useState<boolean>(false);
-  const [publishOpen, setPublishOpen] = useState<boolean>(false);
-  const [hasUnsavedChanges, setHasUnsavedChanges] = useState<boolean>(false);
+  const state = useStudioState();
+  const { captive, site } = state;
+  const { config } = captive;
+  /** Önizlemenin ayarları: seçili lokasyonun adı yazılmış, başka lokasyonların kampanyaları ayıklanmış */
+  const shown = useMemo(() => configForSite(config, site), [config, site]);
+  const [tab, setTab] = useState<StudioTab>('overview');
+  const [dialog, setDialog] = useState<'publish' | 'copy' | 'search' | 'captive' | null>(null);
+  const [copyFrom, setCopyFrom] = useState<string>();
+  const [dark, setDark] = useState(false);
+  const [contentLang, setContentLang] = useState<LangCode>('tr');
+  // Önizleme
+  const [device, setDevice] = useState<PreviewDevice>('iphone-cna');
+  const [screen, setScreen] = useState<GuestScreen>('entry');
+  const [methodId, setMethodId] = useState<MethodId | null>(null);
+  const [date, setDate] = useState(today);
+  const [time, setTime] = useState('12:00');
+  const [runKey, setRunKey] = useState(0);
+  /** Dar ekranda ayarlar ve önizleme sırayla görünür */
+  const [view, setView] = useState<'edit' | 'preview'>('edit');
+  const [fullscreen, setFullscreen] = useState(false);
 
   useEffect(() => {
-    const root = document.documentElement;
-    if (darkStudio) {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
-  }, [darkStudio]);
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(sites));
-    } catch {
-      // Ignore quota errors
-    }
-  }, [sites]);
+    document.documentElement.classList.toggle('dark', dark);
+  }, [dark]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setCommandOpen((v) => !v);
-      } else if (e.key === 'Escape') {
-        setCommandOpen(false);
-        setPublishOpen(false);
-      }
+      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'k') return;
+      e.preventDefault();
+      setDialog((open) => (open ? open : 'search'));
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  const activeSite = useMemo(
-    () => sites.find((s) => s.id === activeSiteId) ?? sites[0],
-    [sites, activeSiteId]
-  );
+  const holiday = useMemo(() => resolveHolidayForDate(date, config.holidayRules).active, [date, config.holidayRules]);
+  // Tasarım sekmesinde özel gün teması uygulanmaz; yoksa değiştirilen arka plan ve renk görünmez
+  const holidayPaused = tab === 'design';
+  const effective = useMemo(() => resolveEffectivePortal(shown, holidayPaused ? null : holiday), [shown, holiday, holidayPaused]);
+  const findings = useMemo(() => inspectSettings(config), [config]);
+  const context: FlowContext = { settings: shown, moment: { date, time }, memorialDay: effective.monochromeMode };
+  const method = config.methods.find((m) => m.id === methodId && m.enabled) ?? enabledMethods(config)[0];
+  // Ayar veya tarih değişince ulaşılamaz olan ekranda (ör. süresi dolan kampanya) kalınmaz
+  const visibleScreen = screen === 'connecting' || listScreens(context, method).some((s) => s.id === screen) ? screen : 'entry';
+  // Kapatılan bir dilin metni düzenlenemez
+  const editLang = config.languages.enabled.includes(contentLang) ? contentLang : config.languages.fallback;
 
-  const holidayResolution = useMemo(
-    () => resolveHolidayForDate(simulatedDate, activeSite.config.holidayRules),
-    [simulatedDate, activeSite.config.holidayRules]
-  );
+  const show = (next: GuestScreen, id?: MethodId) => {
+    setScreen(next);
+    if (id) setMethodId(id);
+  };
+  const restart = () => {
+    setScreen(firstScreen(context));
+    setRunKey((n) => n + 1);
+  };
+  const openTab = (next: StudioTab) => {
+    setTab(next);
+    const target = TAB_SCREENS[next];
+    if (target) setScreen(target);
+  };
+  const selectCaptive = (id: string) => {
+    state.selectCaptive(id);
+    setMethodId(null);
+    setScreen('entry');
+  };
+  const selectSite = (id: string) => {
+    // Aynı captive'in başka lokasyonuna bakarken açık ekran değişmez
+    if (state.captiveOf(id) !== captive.id) selectCaptive(state.captiveOf(id));
+    state.selectSite(id);
+  };
+  const exportJson = () => downloadJson(captive, state.usedBy(captive.id));
 
-  const effectivePortal = useMemo(
-    () => resolveEffectivePortal(activeSite.config, holidayResolution.active),
-    [activeSite.config, holidayResolution.active]
-  );
-
-  const updateActiveConfig = (patch: Partial<PortalConfig>) => {
-    setSites((prev) =>
-      prev.map((site) =>
-        site.id === activeSite.id
-          ? { ...site, config: { ...site.config, ...patch } }
-          : site
-      )
-    );
-    setHasUnsavedChanges(true);
+  const studio: Studio = {
+    captive, captives: state.captives, config, sites: state.sites, site, captiveOf: state.captiveOf, usedBy: state.usedBy, selectCaptive, selectSite,
+    assign: state.assign, renameCaptive: state.renameCaptive, removeCaptive: state.removeCaptive, newCaptive: (fromId) => { setCopyFrom(fromId); setDialog('captive'); },
+    defaults: state.defaults, update: state.update, updateSection: state.updateSection, updateWithUndo: state.updateWithUndo,
+    contentLang: editLang, setContentLang, openTab, show, previewMethod: methodId ?? method?.id ?? null, simulatedDate: date, setSimulatedDate: setDate,
   };
 
-  const updateActiveAuth = (patch: Partial<AuthSettings>) => {
-    setSites((prev) =>
-      prev.map((site) =>
-        site.id === activeSite.id
-          ? {
-              ...site,
-              config: {
-                ...site.config,
-                auth: { ...site.config.auth, ...patch },
-              },
-            }
-          : site
-      )
-    );
-    setHasUnsavedChanges(true);
-  };
-
-  const applyPreset = (preset: ThemePreset) => {
-    updateActiveConfig({
-      presetId: preset.id,
-      customBackgroundUrl: '',
-      ...preset.values,
-    });
-  };
-
-  const updateHolidayRule = (ruleId: string, patch: Partial<HolidayRule>) => {
-    setSites((prev) =>
-      prev.map((site) =>
-        site.id === activeSite.id
-          ? {
-              ...site,
-              config: {
-                ...site.config,
-                holidayRules: site.config.holidayRules.map((r) =>
-                  r.id === ruleId ? { ...r, ...patch } : r
-                ),
-              },
-            }
-          : site
-      )
-    );
-    setHasUnsavedChanges(true);
-  };
-
-  const addHolidayRule = (rule: HolidayRule) => {
-    setSites((prev) =>
-      prev.map((site) =>
-        site.id === activeSite.id
-          ? {
-              ...site,
-              config: {
-                ...site.config,
-                holidayRules: [...site.config.holidayRules, rule],
-              },
-            }
-          : site
-      )
-    );
-    setHasUnsavedChanges(true);
-  };
-
-  const deleteHolidayRule = (ruleId: string) => {
-    setSites((prev) =>
-      prev.map((site) =>
-        site.id === activeSite.id
-          ? {
-              ...site,
-              config: {
-                ...site.config,
-                holidayRules: site.config.holidayRules.filter((r) => r.id !== ruleId),
-              },
-            }
-          : site
-      )
-    );
-    setHasUnsavedChanges(true);
-  };
-
-  const handleResetSite = () => {
-    const template = INITIAL_SITES.find((s) => s.id === activeSite.id);
-    if (!template) return;
-    setSites((prev) =>
-      prev.map((s) =>
-        s.id === activeSite.id
-          ? {
-              ...template,
-              config: {
-                ...template.config,
-                auth: { ...template.config.auth },
-                holidayRules: template.config.holidayRules.map((r) => ({ ...r })),
-              },
-            }
-          : s
-      )
-    );
-    setHasUnsavedChanges(false);
-    setAuthStep('credentials');
-    setSimulatedDate('2026-12-22');
-  };
-
-  const handleExportJson = () => {
-    const payload = {
-      exportedAt: new Date().toISOString(),
-      site: {
-        code: activeSite.code,
-        name: activeSite.name,
-        ssid: activeSite.ssid,
-        vlan: activeSite.vlan,
-      },
-      config: activeSite.config,
-    };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], {
-      type: 'application/json',
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `netpulse-${activeSite.code.toLowerCase()}-portal.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
-  const handleSwitchTab = (tab: StudioTab) => {
-    setStudioTab(tab);
-    if (tab === 'calendar') {
-      setPreviewDevice('iphone-cna');
-    }
-  };
-
-  // Fullscreen Guest Experience
-  if (fullscreenGuest) {
+  if (fullscreen) {
     return (
-      <CaptivePortalView
-        site={activeSite}
-        config={activeSite.config}
-        effective={effectivePortal}
-        step={authStep}
-        onStepChange={setAuthStep}
-        variant="fullscreen"
-        onExitFullscreen={() => setFullscreenGuest(false)}
-        simulatedDateLabel={
-          holidayResolution.active
-            ? `${formatShortTurkishDate(simulatedDate)} · ${holidayResolution.active.shortName}`
-            : formatShortTurkishDate(simulatedDate)
-        }
+      <PortalView
+        key={runKey} site={site} config={shown} effective={effective} screen={visibleScreen} onScreenChange={setScreen} methodId={method?.id ?? null} onMethodChange={setMethodId}
+        moment={context.moment} platform={DEVICE_PLATFORM[device]} fullscreen onExitFullscreen={() => setFullscreen(false)} simulatedDateLabel={[formatShortTurkishDate(date), holiday?.shortName].filter(Boolean).join(' · ')}
       />
     );
   }
 
-  const navItems: Array<{ id: StudioTab; label: string; icon: typeof Palette }> = [
-    { id: 'design', label: 'Tasarım', icon: Palette },
-    { id: 'auth', label: '5651', icon: ShieldCheck },
-    { id: 'calendar', label: 'Takvim', icon: CalendarDays },
-  ];
+  const panels: Record<StudioTab, () => React.ReactNode> = {
+    overview: () => <OverviewPanel onCopy={() => setDialog('copy')} />,
+    sites: () => <SitesPanel />,
+    login: () => <LoginPanel />,
+    verification: () => <VerificationPanel />,
+    design: () => <DesignPanel />,
+    surveys: () => <SurveysPanel />,
+    campaigns: () => <CampaignsPanel />,
+    success: () => <SuccessPanel />,
+    consent: () => <ConsentPanel />,
+    network: () => <NetworkPanel />,
+    calendar: () => <CalendarPanel />,
+  };
 
   return (
-    <div className="h-screen w-screen overflow-hidden flex flex-col bg-[var(--np-canvas)] text-[var(--np-text)]">
-      <TopCommandBar
-        sites={sites}
-        activeSite={activeSite}
-        onSelectSite={(id) => {
-          setActiveSiteId(id);
-          setAuthStep('credentials');
-        }}
-        simulatedDate={simulatedDate}
-        onChangeSimulatedDate={setSimulatedDate}
-        activeHoliday={
-          activeSite.config.calendarAutomationEnabled
-            ? holidayResolution.active
-            : null
-        }
-        hasUnsavedChanges={hasUnsavedChanges}
-        darkStudio={darkStudio}
-        onToggleDarkStudio={() => setDarkStudio((v) => !v)}
-        onOpenCommandPalette={() => setCommandOpen(true)}
-        onEnterFullscreen={() => setFullscreenGuest(true)}
-        onResetSite={handleResetSite}
-        onOpenPublish={() => setPublishOpen(true)}
-        onExportJson={handleExportJson}
-      />
-
-      <div className="flex-1 min-h-0 flex flex-col lg:flex-row">
-        {/* Sleek 56px SD-WAN Vertical Rail */}
-        <aside className="shrink-0 lg:w-[60px] border-b lg:border-b-0 lg:border-r border-[var(--np-border)] bg-[var(--np-surface)] flex lg:flex-col items-center justify-center lg:justify-start gap-1 p-1.5 lg:pt-3">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = studioTab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => handleSwitchTab(item.id)}
-                title={item.label}
-                className={`w-20 lg:w-11 h-9 lg:h-11 rounded-lg flex flex-row lg:flex-col items-center justify-center gap-1 lg:gap-0.5 transition cursor-pointer ${
-                  active
-                    ? 'bg-[var(--np-soft-active)] text-[var(--np-text)] border border-[var(--np-border-strong)]'
-                    : 'text-[var(--np-text-subtle)] hover:text-[var(--np-text)] hover:bg-[var(--np-surface-hover)] border border-transparent'
-                }`}
-              >
-                <Icon className="w-4 h-4" />
-                <span className="text-[10px] lg:text-[9px] font-medium tracking-tight">
-                  {item.label}
-                </span>
-              </button>
-            );
-          })}
-        </aside>
-
-        {/* Main Workspace Switch */}
-        {studioTab === 'calendar' ? (
-          <div className="flex-1 min-w-0 min-h-0 flex flex-col lg:flex-row">
-            {/* Spacious 60% Calendar Workspace */}
-            <section className="flex-1 lg:flex-[1.35] min-w-0 min-h-0 border-b lg:border-b-0 lg:border-r border-[var(--np-border)] overflow-hidden">
-              <HolidayCalendarPanel
-                enabled={activeSite.config.calendarAutomationEnabled}
-                onToggleEnabled={(enabled) =>
-                  updateActiveConfig({ calendarAutomationEnabled: enabled })
-                }
-                rules={activeSite.config.holidayRules}
-                simulatedDate={simulatedDate}
-                onPreviewDate={(date) => setSimulatedDate(date)}
-                onUpdateRule={updateHolidayRule}
-                onAddRule={addHolidayRule}
-                onDeleteRule={deleteHolidayRule}
-              />
-            </section>
-
-            {/* Right 40% Live Phone Preview */}
-            <div className="hidden lg:flex lg:w-[440px] xl:w-[490px] shrink-0 min-h-0">
-              <PreviewCanvas
-                site={activeSite}
-                config={activeSite.config}
-                effective={effectivePortal}
-                device={previewDevice}
-                onDeviceChange={setPreviewDevice}
-                step={authStep}
-                onStepChange={setAuthStep}
-                simulatedDate={simulatedDate}
-                activeHoliday={
-                  activeSite.config.calendarAutomationEnabled
-                    ? holidayResolution.active
-                    : null
-                }
-                conflicts={holidayResolution.conflicts}
-                compactStage
-              />
-            </div>
-          </div>
-        ) : (
-          <div className="flex-1 min-w-0 min-h-0 flex flex-col lg:flex-row">
-            {/* Clean 348px Inspector Panel */}
-            <section className="w-full lg:w-[348px] xl:w-[364px] shrink-0 border-b lg:border-b-0 lg:border-r border-[var(--np-border)] bg-[var(--np-surface)] flex flex-col max-h-[42vh] lg:max-h-none">
-              <div className="shrink-0 h-11 px-4 border-b border-[var(--np-border)] flex items-center justify-between">
-                <h2 className="text-[12px] font-semibold text-[var(--np-text)]">
-                  {studioTab === 'design' ? 'Portal Tasarımı' : 'Giriş & 5651 Ayarları'}
-                </h2>
-                <span className="text-[10px] font-mono text-[var(--np-text-subtle)]">
-                  {activeSite.code}
-                </span>
-              </div>
-              <div className="flex-1 overflow-y-auto p-4">
-                {studioTab === 'design' ? (
-                  <DesignInspector
-                    config={activeSite.config}
-                    effectiveAccentColor={effectivePortal.accentColor}
-                    onUpdate={updateActiveConfig}
-                    onApplyPreset={applyPreset}
-                  />
-                ) : (
-                  <AuthSecurityInspector
-                    auth={activeSite.config.auth}
-                    onUpdateAuth={updateActiveAuth}
-                  />
-                )}
-              </div>
-            </section>
-
-            {/* Expansive Live Preview Canvas */}
-            <PreviewCanvas
-              site={activeSite}
-              config={activeSite.config}
-              effective={effectivePortal}
-              device={previewDevice}
-              onDeviceChange={setPreviewDevice}
-              step={authStep}
-              onStepChange={setAuthStep}
-              simulatedDate={simulatedDate}
-              activeHoliday={
-                activeSite.config.calendarAutomationEnabled
-                  ? holidayResolution.active
-                  : null
-              }
-              conflicts={holidayResolution.conflicts}
-            />
-          </div>
-        )}
+    <StudioContext.Provider value={studio}>
+      <div className="ks-app">
+        <StudioHeader
+          tab={tab} findings={findings} isDraft={state.isDraft} dark={dark} onToggleDark={() => setDark((v) => !v)} onSearch={() => setDialog('search')}
+          onExport={exportJson} onReset={() => { state.resetCaptive(); selectCaptive(captive.id); }} onCopy={() => setDialog('copy')} onPublish={() => setDialog('publish')}
+        />
+        <div className="ks-body" data-device={device === 'desktop' ? 'desktop' : 'phone'} data-view={view}>
+          <main className="ks-editor" role="tabpanel" key={tab === 'sites' ? tab : `${captive.id}-${tab}`}>{panels[tab]()}</main>
+          <PreviewPane
+            config={shown} context={context} effective={effective} holiday={config.calendarAutomationEnabled ? holiday : null} holidayPaused={holidayPaused} device={device} onDevice={setDevice} screen={visibleScreen} onScreen={setScreen} onMethod={setMethodId} onTime={setTime}
+            runKey={runKey} onRestart={restart} onFullscreen={() => { restart(); setFullscreen(true); }}
+          />
+        </div>
+        <div className="ks-view" role="group" aria-label="Görünüm">
+          <button type="button" aria-pressed={view === 'edit'} onClick={() => setView('edit')}><SlidersHorizontal size={16} /> Ayarlar</button>
+          <button type="button" aria-pressed={view === 'preview'} onClick={() => setView('preview')}><Smartphone size={16} /> Önizleme</button>
+        </div>
       </div>
-
-      {/* Overlays */}
-      <CommandPalette
-        open={commandOpen}
-        onClose={() => setCommandOpen(false)}
-        sites={sites}
-        onSelectSite={(id) => {
-          setActiveSiteId(id);
-          setAuthStep('credentials');
-        }}
-        onChangeDate={setSimulatedDate}
-        onChangeStep={setAuthStep}
-        onEnterFullscreen={() => setFullscreenGuest(true)}
-        onOpenPublish={() => setPublishOpen(true)}
-        onExportJson={handleExportJson}
-      />
-
-      <PublishModal
-        open={publishOpen}
-        onClose={() => setPublishOpen(false)}
-        site={activeSite}
-        onCompletePublish={() => setHasUnsavedChanges(false)}
-        onExportJson={handleExportJson}
-      />
-    </div>
+      {state.undo && <UndoToast key={state.undo.message} message={state.undo.message} onUndo={state.undo.run} onDismiss={state.undo.dismiss} />}
+      {state.storageFull && (
+        <div role="alert" className="ks-note" data-level="warning" style={{ position: 'fixed', zIndex: 60, top: 14, left: '50%', transform: 'translateX(-50%)' }}>
+          Tarayıcı deposu doldu, son değişiklikler kaydedilmiyor. Kullanmadığınız bir görseli kaldırın.
+        </div>
+      )}
+      {dialog === 'search' && <CommandDialog onPublish={() => setDialog('publish')} onClose={() => setDialog(null)} />}
+      {dialog === 'copy' && <CopyDialog onClose={() => setDialog(null)} onCopy={(ids, patch) => state.applyTo(ids, patch, `Ayarlar ${ids.length} captive’e kopyalandı`)} />}
+      {dialog === 'captive' && <NewCaptiveDialog fromId={copyFrom} onClose={() => setDialog(null)} onCreate={(name, fromId) => { state.addCaptive(name, fromId); setMethodId(null); openTab('sites'); }} />}
+      {dialog === 'publish' && <PublishDialog findings={findings} onPublish={state.markPublished} onExport={exportJson} onClose={() => setDialog(null)} />}
+    </StudioContext.Provider>
   );
 }

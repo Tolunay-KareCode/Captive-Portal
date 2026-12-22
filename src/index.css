@@ -9,40 +9,57 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
+/* KareCode renkleri: turuncu #F15822, kömür #20252B, sıcak gri #F6F6F5 (logo dosyasındaki tema).
+ * Turuncu iki tondur: primary-bg yazısız yüzeyler ve çizgiler, primary-solid üstünde beyaz yazı olan düğmeler,
+ * primary-ink turuncu yazılar içindir. Marka turuncusunun üstünde beyaz küçük yazı yeterince okunmuyor. */
 :root {
-  --np-canvas: #f6f6f7;
+  --np-canvas: #f6f6f5;
   --np-surface: #ffffff;
-  --np-surface-elevated: #fafafb;
-  --np-surface-hover: #f1f1f3;
-  --np-border: rgba(0, 0, 0, 0.08);
-  --np-border-strong: rgba(0, 0, 0, 0.16);
-  --np-text: #09090b;
-  --np-text-muted: #52525b;
-  --np-text-subtle: #71717a;
-  --np-primary-bg: #09090b;
-  --np-primary-fg: #fafafa;
-  --np-primary-hover: #1f1f23;
-  --np-soft-active: rgba(9, 9, 11, 0.06);
-  --np-dot: rgba(9, 9, 11, 0.065);
-  --np-focus: rgba(9, 9, 11, 0.35);
+  --np-surface-elevated: #fafaf9;
+  --np-surface-hover: #f0efed;
+  --np-border: #e4e3e0;
+  --np-border-strong: #c9c6c1;
+  --np-text: #20252b;
+  --np-text-muted: #474f58;
+  --np-text-subtle: #5f6872;
+  --np-primary-bg: #f15822;
+  --np-primary-fg: #ffffff;
+  --np-primary-solid: #d2450e;
+  --np-primary-hover: #b83a0a;
+  --np-primary-ink: #c23e0b;
+  --np-primary-soft: #fdf1eb;
+  --np-primary-line: #f3b498;
+  --np-soft-active: #fdf1eb;
+  --np-ink: #20252b;
+  --np-ink-fg: #ffffff;
+  --np-ink-hover: #353c44;
+  --np-stage: #e9e8e5;
+  --np-focus: rgba(241, 88, 34, 0.18);
 }
 
 .dark {
-  --np-canvas: #09090b;
-  --np-surface: #0f1012;
-  --np-surface-elevated: #16171a;
-  --np-surface-hover: #1e2024;
-  --np-border: rgba(255, 255, 255, 0.08);
-  --np-border-strong: rgba(255, 255, 255, 0.15);
-  --np-text: #fafafa;
-  --np-text-muted: #a1a1aa;
-  --np-text-subtle: #71717a;
-  --np-primary-bg: #fafafa;
-  --np-primary-fg: #09090b;
-  --np-primary-hover: #e4e4e7;
-  --np-soft-active: rgba(255, 255, 255, 0.08);
-  --np-dot: rgba(255, 255, 255, 0.05);
-  --np-focus: rgba(255, 255, 255, 0.3);
+  --np-canvas: #111315;
+  --np-surface: #1b1e22;
+  --np-surface-elevated: #202429;
+  --np-surface-hover: #272b30;
+  --np-border: #30353b;
+  --np-border-strong: #4a525b;
+  --np-text: #f1f2f3;
+  --np-text-muted: #c3c8ce;
+  --np-text-subtle: #a3abb5;
+  --np-primary-bg: #f15822;
+  --np-primary-fg: #ffffff;
+  --np-primary-solid: #d2450e;
+  --np-primary-hover: #e4531a;
+  --np-primary-ink: #ff8a5b;
+  --np-primary-soft: #35231c;
+  --np-primary-line: #8a4427;
+  --np-soft-active: #35231c;
+  --np-ink: #e8e9eb;
+  --np-ink-fg: #17191c;
+  --np-ink-hover: #ffffff;
+  --np-stage: #0c0e10;
+  --np-focus: rgba(241, 88, 34, 0.32);
 }
 
 html,
@@ -60,7 +77,7 @@ body {
 }
 
 ::selection {
-  background-color: var(--np-primary-bg);
+  background-color: var(--np-primary-solid);
   color: var(--np-primary-fg);
 }
 
@@ -68,13 +85,7 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-.sdwan-grid-canvas {
-  background-color: var(--np-canvas);
-  background-image: radial-gradient(var(--np-dot) 1px, transparent 1px);
-  background-size: 22px 22px;
-}
-
-/* Refined minimalist scrollbar */
+/* Kaydırma çubuğu */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -93,11 +104,11 @@ body {
   background: var(--np-text-subtle);
 }
 
-/* Range input styling — achromatic precision */
+/* Kaydırıcı */
 input[type="range"].np-slider {
   -webkit-appearance: none;
   appearance: none;
-  height: 3px;
+  height: 4px;
   border-radius: 9999px;
   background: var(--np-border-strong);
   outline: none;
@@ -106,12 +117,12 @@ input[type="range"].np-slider {
 input[type="range"].np-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 13px;
-  height: 13px;
+  width: 16px;
+  height: 16px;
   border-radius: 9999px;
   background: var(--np-primary-bg);
   border: 2px solid var(--np-surface);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.35);
   cursor: pointer;
   transition: transform 0.14s ease;
 }
@@ -121,19 +132,97 @@ input[type="range"].np-slider::-webkit-slider-thumb:hover {
 }
 
 input[type="range"].np-slider::-moz-range-thumb {
-  width: 13px;
-  height: 13px;
+  width: 16px;
+  height: 16px;
   border-radius: 9999px;
   background: var(--np-primary-bg);
   border: 2px solid var(--np-surface);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.35);
   cursor: pointer;
 }
 
-/* Custom date picker icon contrast in dark mode */
-.dark input[type="date"]::-webkit-calendar-picker-indicator {
-  filter: invert(0.85);
+/* Onay kutusu: hem stüdyoda hem misafir sayfasında kullanılır */
+.np-check {
+  -webkit-appearance: none;
+  appearance: none;
+  flex-shrink: 0;
+  display: inline-grid;
+  place-content: center;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border: 1.5px solid var(--check-border, var(--np-border-strong));
+  border-radius: 7px;
+  background: var(--check-base, var(--np-surface-elevated));
   cursor: pointer;
+  transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s cubic-bezier(.34, 1.56, .64, 1);
+}
+.np-check::before {
+  content: '';
+  width: 13px;
+  height: 13px;
+  background: var(--check-fg, var(--np-primary-fg));
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.6l3.3 3.2L13 4.8'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.6l3.3 3.2L13 4.8'/%3E%3C/svg%3E") center / contain no-repeat;
+  clip-path: inset(0 100% 0 0);
+  transform: scale(.6);
+  transition: clip-path .22s ease-out .04s, transform .26s cubic-bezier(.34, 1.56, .64, 1);
+}
+.np-check:hover,
+label:hover > .np-check { border-color: var(--check-bg, var(--np-primary-bg)); }
+.np-check:active { transform: scale(.88); }
+.np-check:checked {
+  border-color: var(--check-bg, var(--np-primary-bg));
+  background: var(--check-bg, var(--np-primary-bg));
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--check-bg, var(--np-primary-bg)) 32%, transparent);
+}
+.np-check:checked::before { clip-path: inset(0); transform: none; }
+.np-check:focus-visible {
+  outline: 2px solid var(--check-bg, var(--np-primary-bg));
+  outline-offset: 2px;
+}
+
+.np-switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 38px;
+  height: 22px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--np-text) 20%, transparent);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .14);
+  cursor: pointer;
+  transition: background-color .22s ease;
+}
+.np-switch[aria-checked="true"] { background: var(--np-primary-bg); }
+.np-switch:focus-visible { outline: 2px solid var(--np-primary-bg); outline-offset: 2px; }
+.np-switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  display: grid;
+  place-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .3);
+  color: var(--np-primary-bg);
+  transition: left .26s cubic-bezier(.34, 1.4, .64, 1), width .18s ease;
+}
+.np-switch-thumb svg { width: 10px; height: 10px; opacity: 0; transform: scale(.4); transition: opacity .16s ease, transform .22s ease; }
+.np-switch[aria-checked="true"] .np-switch-thumb { left: 18px; }
+.np-switch[aria-checked="true"] .np-switch-thumb svg { opacity: 1; transform: none; }
+.np-switch:active .np-switch-thumb { width: 21px; }
+.np-switch[aria-checked="true"]:active .np-switch-thumb { left: 15px; }
+
+/* Kırpma ekranı: saydamlık zemini ve üçte bir çizgileri */
+.np-checker {
+  background: repeating-conic-gradient(#8b8d94 0 25%, #a3a5ab 0 50%) 0 0 / 18px 18px;
+}
+.np-thirds {
+  background:
+    linear-gradient(to right, transparent calc(33.33% - .5px), rgba(255, 255, 255, .6) 0 calc(33.33% + .5px), transparent 0 calc(66.66% - .5px), rgba(255, 255, 255, .6) 0 calc(66.66% + .5px), transparent 0),
+    linear-gradient(to bottom, transparent calc(33.33% - .5px), rgba(255, 255, 255, .6) 0 calc(33.33% + .5px), transparent 0 calc(66.66% - .5px), rgba(255, 255, 255, .6) 0 calc(66.66% + .5px), transparent 0);
 }
 
 @media (prefers-reduced-motion: reduce) {

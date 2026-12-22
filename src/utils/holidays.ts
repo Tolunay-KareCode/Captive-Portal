@@ -1,4 +1,4 @@
-import { BACKGROUND_ASSETS } from '../data/presets';
+import { backgroundCss } from '../data/themes';
 import type {
   EffectivePortalState,
   HolidayResolution,
@@ -67,14 +67,11 @@ export function resolveEffectivePortal(
   config: PortalConfig,
   activeHoliday: HolidayRule | null
 ): EffectivePortalState {
-  const baseAsset = BACKGROUND_ASSETS.find((b) => b.id === config.backgroundId);
-  const baseBgUrl = config.customBackgroundUrl.trim()
-    ? config.customBackgroundUrl.trim()
-    : (baseAsset?.url ?? null);
+  const base = backgroundCss(config);
 
   if (!config.calendarAutomationEnabled || !activeHoliday) {
     return {
-      backgroundUrl: baseBgUrl,
+      background: base,
       accentColor: config.accentColor,
       overlayOpacity: config.overlayOpacity,
       monochromeMode: false,
@@ -86,7 +83,7 @@ export function resolveEffectivePortal(
   }
 
   return {
-    backgroundUrl: activeHoliday.backgroundUrl ?? baseBgUrl,
+    background: activeHoliday.backgroundUrl ? `url("${activeHoliday.backgroundUrl}")` : base,
     accentColor: activeHoliday.accentColor || config.accentColor,
     overlayOpacity: activeHoliday.overlayOpacity ?? config.overlayOpacity,
     monochromeMode: activeHoliday.monochromeMode,
